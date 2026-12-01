@@ -2,13 +2,20 @@ import 'package:flutter/material.dart';
 
 import 'db.dart';
 import 'model.dart';
+import 'notifications.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 class EditPage extends StatefulWidget {
-  const EditPage({super.key, required this.db, this.reminder});
+  const EditPage({
+    super.key,
+    required this.db,
+    required this.notifier,
+    this.reminder,
+  });
 
   final ReminderDb db;
+  final Notifier notifier;
   final Reminder? reminder;
 
   @override
@@ -123,6 +130,9 @@ class _EditPageState extends State<EditPage> {
     );
     if (confirmed != true) return;
     await widget.db.delete(id);
+    // The row is gone, so the reschedule on the home screen can no longer find
+    // its alarm ids — drop them here.
+    await widget.notifier.forget(id);
     if (!mounted) return;
     Navigator.of(context).pop(true);
   }

@@ -66,12 +66,14 @@ cd ~/projects/peal
 - [x] `android/app/build.gradle.kts`: desugaring enabled +
       `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")`
       (done early: the build would not assemble without it)
-- [ ] `lib/notifications.dart` — channel, `zonedSchedule`, cancel, snooze action
-- [ ] AndroidManifest: `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`,
-      `RECEIVE_BOOT_COMPLETED`, `ScheduledNotificationBootReceiver`,
+- [x] `lib/notifications.dart` — channel, `zonedSchedule`, cancel, snooze action
+- [x] AndroidManifest: `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`,
+      `RECEIVE_BOOT_COMPLETED`, `VIBRATE`, `ScheduledNotificationBootReceiver`,
       `ScheduledNotificationReceiver`, `ActionBroadcastReceiver`
-- [ ] `res/raw/` custom sound
-- [ ] commit `feat: notification channel and exact scheduling`
+- [x] exact alarm with `inexactAllowWhileIdle` fallback when the grant is missing
+- [x] `test/notifications_test.dart` — the three id ranges never collide
+- [x] `flutter build apk --debug` succeeds
+- [x] commit `feat: notification channel and exact scheduling`
 
 ### 5. Settings + guide
 
@@ -97,12 +99,24 @@ cd ~/projects/peal
 - `flutter_local_notifications` 23.x needs compileSdk 37 and desugaring.
   **Pinned to `^22.0.0` on purpose**: 23.x demands SDK platform 37, and the
   sdkmanager installs it as `platforms/android-37.0` (ApiLevel `37.0`), which
-  Gradle cannot resolve as hash `android-37`. Leftover folder:
-  `~/development/android-sdk/platforms/android-37.0`. Revisit when AGP learns
-  the new minor-version naming, or delete it and install with a newer cmdline-tools.
+  Gradle cannot resolve as hash `android-37`. That folder was deleted; revisit
+  when AGP learns the new minor-version naming, or install with a newer cmdline-tools.
 - Debug APK builds with `ANDROID_SDK_ROOT=~/development/android-sdk`; the WSL SDK
   has platforms 35, 36 and build-tools 36.0.0, no cmdline-tools.
-- A notification channel is immutable: changing the sound means a new channel id.
+- **Android 8+ puts sound and vibration on the channel, not the notification.**
+  That is why there are two channels (`peal_reminders`, `peal_reminders_quiet`)
+  and the per-reminder vibration toggle picks one. A custom sound needs a third
+  channel with its own id; an existing channel's sound can never be changed.
+- **Interval reminders are not truly recurring.** `zonedSchedule` has no
+  "every N minutes" match, so `sync` pre-schedules 24 one-shots. If the app is
+  never opened for longer than 24 × interval the reminder stops. Raise
+  `_intervalMax` or move to a receiver-driven chain if that matters.
+- **Snooze runs in a background isolate.** No database, no device timezone
+  there, so the payload carries the reminder settings and the snooze is computed
+  in UTC. Do not add database reads to `notificationTapBackground`.
+- A reminder's alarms are cancelled and re-created on every home-screen load.
+  That keeps the table authoritative; a pending snooze survives because snoozes
+  use their own id range and are only cancelled when their reminder is deleted.
 - `_` prefix a `State` field only when it is reassigned; the analyzer in this
   project treats unused private members as errors.
 

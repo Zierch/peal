@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'db.dart';
 import 'edit_page.dart';
 import 'model.dart';
+import 'notifications.dart';
 import 'settings_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -10,9 +11,10 @@ import 'widgets.dart';
 enum _Filter { all, today, weekly, off }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.db});
+  const HomePage({super.key, required this.db, required this.notifier});
 
   final ReminderDb db;
+  final Notifier notifier;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -31,6 +33,9 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _reload() async {
     final rows = await widget.db.all();
+    // Every load is also a reschedule: alarms follow the table, so a toggle, an
+    // edit or a delete never leaves a stale alarm behind.
+    await widget.notifier.sync(rows);
     if (!mounted) return;
     setState(() {
       _reminders = rows;
@@ -63,7 +68,13 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _openEditor([Reminder? reminder]) async {
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => EditPage(db: widget.db, reminder: reminder)),
+      MaterialPageRoute(
+        builder: (_) => EditPage(
+          db: widget.db,
+          notifier: widget.notifier,
+          reminder: reminder,
+        ),
+      ),
     );
     if (changed == true) await _reload();
   }
@@ -75,7 +86,8 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _openSettings() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const SettingsPage()),
+      MaterialPageRoute(
+          builder: (_) => SettingsPage(notifier: widget.notifier)),
     );
     await _reload();
   }

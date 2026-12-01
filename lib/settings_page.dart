@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'notifications.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -128,7 +129,9 @@ class BatteryGuidePage extends StatelessWidget {
 }
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, required this.notifier});
+
+  final Notifier notifier;
 
   @override
   Widget build(BuildContext context) {
@@ -164,13 +167,28 @@ class SettingsPage extends StatelessWidget {
                         builder: (_) => const BatteryGuidePage()),
                   ),
                 ),
+                SettingRow(
+                  label: 'Test notification',
+                  value: 'Fires in 5 seconds',
+                  onTap: () async {
+                    final scheduled = await notifier.test();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(scheduled
+                            ? 'Notification scheduled. Lock the screen and wait.'
+                            : 'Could not schedule — allow alarms & reminders.'),
+                      ),
+                    );
+                  },
+                ),
               ],
             ),
             const SizedBox(height: 24),
             GroupCard(
-              children: [
-                const SettingRow(label: 'Version', value: '0.1.0'),
-                const SettingRow(label: 'Data', value: 'Stored on this device'),
+              children: const [
+                SettingRow(label: 'Version', value: '0.1.0'),
+                SettingRow(label: 'Data', value: 'Stored on this device'),
               ],
             ),
           ],
