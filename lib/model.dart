@@ -14,6 +14,8 @@ class Reminder {
     this.repeatRule = RepeatRule.once,
     this.repeatArg,
     this.sound,
+    this.vibrate = true,
+    this.snoozeMinutes = 10,
     this.enabled = true,
     this.createdAt = 0,
   });
@@ -31,6 +33,12 @@ class Reminder {
 
   /// Android raw resource name, null for the system default sound.
   final String? sound;
+
+  /// Vibrate with this reminder. Per reminder, like [sound].
+  final bool vibrate;
+
+  /// Minutes added when the notification's snooze action is used.
+  final int snoozeMinutes;
   final bool enabled;
   final int createdAt;
 
@@ -58,6 +66,8 @@ class Reminder {
         'repeat_rule': repeatRule.name,
         'repeat_arg': repeatArg,
         'sound': sound,
+        'vibrate': vibrate ? 1 : 0,
+        'snooze_minutes': snoozeMinutes,
         'enabled': enabled ? 1 : 0,
         'created_at': createdAt,
       };
@@ -74,6 +84,8 @@ class Reminder {
         ),
         repeatArg: map['repeat_arg'] as String?,
         sound: map['sound'] as String?,
+        vibrate: (map['vibrate'] as int? ?? 1) == 1,
+        snoozeMinutes: map['snooze_minutes'] as int? ?? 10,
         enabled: (map['enabled'] as int? ?? 1) == 1,
         createdAt: map['created_at'] as int? ?? 0,
       );
@@ -87,6 +99,8 @@ class Reminder {
     RepeatRule? repeatRule,
     String? repeatArg,
     String? sound,
+    bool? vibrate,
+    int? snoozeMinutes,
     bool? enabled,
     int? createdAt,
   }) =>
@@ -99,6 +113,8 @@ class Reminder {
         repeatRule: repeatRule ?? this.repeatRule,
         repeatArg: repeatArg ?? this.repeatArg,
         sound: sound ?? this.sound,
+        vibrate: vibrate ?? this.vibrate,
+        snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
         enabled: enabled ?? this.enabled,
         createdAt: createdAt ?? this.createdAt,
       );

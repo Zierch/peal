@@ -22,6 +22,8 @@ CREATE TABLE $_table(
   repeat_rule TEXT NOT NULL DEFAULT 'once',
   repeat_arg TEXT,
   sound TEXT,
+  vibrate INTEGER NOT NULL DEFAULT 1,
+  snooze_minutes INTEGER NOT NULL DEFAULT 10,
   enabled INTEGER NOT NULL DEFAULT 1,
   created_at INTEGER NOT NULL DEFAULT 0
 )''';

@@ -44,13 +44,22 @@ cd ~/projects/peal
 - [x] `test/db_test.dart` — 8 cases against sqflite_common_ffi, `flutter test` green
 - [x] commit `feat: reminder model and local db`
 
-### 3. Screens
+### 3. Screens — code written, tests running
 
-- [ ] `lib/theme.dart` — light/dark ThemeData from the palette above
-- [ ] `lib/home_page.dart` — card grid, filter chips, FAB, settings button
-- [ ] `lib/edit_page.dart` — title, note, time, repeat segments, sound, vibration, snooze
-- [ ] `lib/main.dart` — wire pages, load list from db
-- [ ] commit `feat: home and edit screens`
+- [x] `lib/theme.dart` — `AppColors` ThemeExtension, light + dark `ThemeData`
+- [x] `lib/widgets.dart` — `ReminderCard`, `PealToggle`, `SectionLabel`,
+      `SettingRow`, `GroupCard`, time/repeat label helpers
+- [x] `lib/home_page.dart` — grid, filter chips (All/Today/Weekly/Off), FAB, settings
+- [x] `lib/edit_page.dart` — title, note, time picker, repeat segments, day picker,
+      interval stepper, sound row, vibration, snooze, delete
+- [x] `lib/settings_page.dart` + `BatteryGuidePage` — guide works, defaults come in phase 5
+- [x] `lib/main.dart` — opens the db, `themeMode: ThemeMode.system`
+- [ ] screen tests — **deliberately skipped**: a `testWidgets` body runs inside
+      `FakeAsync`, so sqflite_common_ffi's real isolate I/O never completes and
+      the test hangs. Plain `test` + ffi works (see `db_test.dart`). Add
+      `tester.runAsync` tests, or a repository interface, only when a screen
+      test earns its keep
+- [x] commit `feat: home and edit screens`
 
 ### 4. Notifications — the risky phase
 
@@ -72,6 +81,9 @@ cd ~/projects/peal
 
 ### 6. Polish
 
+- [ ] bundle Inter (variable font is on disk at
+      `/mnt/d/project/expense_tracker/assets/fonts/Inter-Variable.ttf`, OFL);
+      until then the app uses the platform font
 - [ ] empty state, disabled-state dimming, delete with confirm
 - [ ] `flutter build apk --release`, install on the Redmi Note 14 Pro+ (HyperOS)
 - [ ] verify: alarm fires with screen off, survives reboot, snooze works
