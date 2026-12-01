@@ -1,0 +1,91 @@
+# Peal — task board
+
+Resume here after an interruption. Read **Locked decisions**, then take the
+first unchecked task. Every phase ends with a commit, so `git log` is the
+authoritative record; this file is the map.
+
+## Locked decisions
+
+| Thing | Value |
+|---|---|
+| App name | Peal |
+| applicationId | `com.zierch.peal` |
+| Platform | Android only, Flutter 3.47.9, JDK 17 at `~/development/jdk` |
+| SDK | `~/development/android-sdk` (`ANDROID_SDK_ROOT`) |
+| UI language | English throughout |
+| Data | local only, sqflite, no backend, no login |
+| Reminder surface | sound + vibration + snooze only |
+| Repeat rules | once, daily, weekly, interval |
+| Palette light | bg `#F6F5F2`, card `#FFFFFF`, ink `#17171A`, accent `#C2410C` |
+| Palette dark | bg `#0F1115`, card `#171A20`, ink `#F3F4F6`, accent `#F97316` |
+| Design source | `~/craft-out/peal-mockup.figcraft`, rebuilt by `~/tools/figcraft/build_reminder_mockup.py` |
+
+## Environment
+
+```sh
+export PATH="$HOME/development/flutter/bin:$HOME/development/jdk/bin:$PATH"
+export ANDROID_SDK_ROOT="$HOME/development/android-sdk"
+cd ~/projects/peal
+```
+
+## Phases
+
+### 1. Scaffold — done
+
+- [x] `flutter create --org com.zierch --project-name peal --platforms android`
+- [x] deps: flutter_local_notifications, timezone, sqflite, path, shared_preferences
+- [x] label `Peal`
+- [x] commit `chore: scaffold flutter android project`
+
+### 2. Model + DB — done
+
+- [x] `lib/model.dart` — `Reminder`, `RepeatRule`, toMap/fromMap
+- [x] `lib/db.dart` — open, insert, all, enabled, byId, update, setEnabled, delete
+- [x] `test/db_test.dart` — 8 cases against sqflite_common_ffi, `flutter test` green
+- [x] commit `feat: reminder model and local db`
+
+### 3. Screens
+
+- [ ] `lib/theme.dart` — light/dark ThemeData from the palette above
+- [ ] `lib/home_page.dart` — card grid, filter chips, FAB, settings button
+- [ ] `lib/edit_page.dart` — title, note, time, repeat segments, sound, vibration, snooze
+- [ ] `lib/main.dart` — wire pages, load list from db
+- [ ] commit `feat: home and edit screens`
+
+### 4. Notifications — the risky phase
+
+- [ ] `android/app/build.gradle.kts`: `isCoreLibraryDesugaringEnabled = true`,
+      `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")`
+- [ ] `lib/notifications.dart` — channel, `zonedSchedule`, cancel, snooze action
+- [ ] AndroidManifest: `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`,
+      `RECEIVE_BOOT_COMPLETED`, `ScheduledNotificationBootReceiver`,
+      `ScheduledNotificationReceiver`, `ActionBroadcastReceiver`
+- [ ] `res/raw/` custom sound
+- [ ] commit `feat: notification channel and exact scheduling`
+
+### 5. Settings + guide
+
+- [ ] `lib/settings_page.dart` — defaults group, test notification, guide row
+- [ ] `lib/battery_guide.dart` — 5 steps, shown once on first launch
+      (`shared_preferences` flag `battery_guide_seen`) and from Settings
+- [ ] commit `feat: battery guide and settings page`
+
+### 6. Polish
+
+- [ ] empty state, disabled-state dimming, delete with confirm
+- [ ] `flutter build apk --release`, install on the Redmi Note 14 Pro+ (HyperOS)
+- [ ] verify: alarm fires with screen off, survives reboot, snooze works
+
+## Known traps
+
+- HyperOS kills background apps. Without Autostart + no battery restriction the
+  alarm silently dies. Step 5 of the guide exists for this; test on the device,
+  not just in the emulator.
+- `flutter_local_notifications` 23.x needs compileSdk 36 and desugaring.
+- A notification channel is immutable: changing the sound means a new channel id.
+- `_` prefix a `State` field only when it is reassigned; the analyzer in this
+  project treats unused private members as errors.
+
+## Not doing (deliberately)
+
+Sync, accounts, widgets, tags, search across notes, iOS. Add when asked.
