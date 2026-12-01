@@ -63,8 +63,9 @@ cd ~/projects/peal
 
 ### 4. Notifications — the risky phase
 
-- [ ] `android/app/build.gradle.kts`: `isCoreLibraryDesugaringEnabled = true`,
+- [x] `android/app/build.gradle.kts`: desugaring enabled +
       `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")`
+      (done early: the build would not assemble without it)
 - [ ] `lib/notifications.dart` — channel, `zonedSchedule`, cancel, snooze action
 - [ ] AndroidManifest: `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`,
       `RECEIVE_BOOT_COMPLETED`, `ScheduledNotificationBootReceiver`,
@@ -93,7 +94,14 @@ cd ~/projects/peal
 - HyperOS kills background apps. Without Autostart + no battery restriction the
   alarm silently dies. Step 5 of the guide exists for this; test on the device,
   not just in the emulator.
-- `flutter_local_notifications` 23.x needs compileSdk 36 and desugaring.
+- `flutter_local_notifications` 23.x needs compileSdk 37 and desugaring.
+  **Pinned to `^22.0.0` on purpose**: 23.x demands SDK platform 37, and the
+  sdkmanager installs it as `platforms/android-37.0` (ApiLevel `37.0`), which
+  Gradle cannot resolve as hash `android-37`. Leftover folder:
+  `~/development/android-sdk/platforms/android-37.0`. Revisit when AGP learns
+  the new minor-version naming, or delete it and install with a newer cmdline-tools.
+- Debug APK builds with `ANDROID_SDK_ROOT=~/development/android-sdk`; the WSL SDK
+  has platforms 35, 36 and build-tools 36.0.0, no cmdline-tools.
 - A notification channel is immutable: changing the sound means a new channel id.
 - `_` prefix a `State` field only when it is reassigned; the analyzer in this
   project treats unused private members as errors.
