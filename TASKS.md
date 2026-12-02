@@ -88,14 +88,19 @@ cd ~/projects/peal
 - [x] copy fix: "once" no longer claims it turns itself off
 - [x] commit `feat: battery guide and settings defaults`
 
-### 6. Polish
+### 6. Polish — code done, device checks pending
 
-- [ ] bundle Inter (variable font is on disk at
-      `/mnt/d/project/expense_tracker/assets/fonts/Inter-Variable.ttf`, OFL);
-      until then the app uses the platform font
-- [ ] empty state, disabled-state dimming, delete with confirm
-- [ ] `flutter build apk --release`, install on the Redmi Note 14 Pro+ (HyperOS)
-- [ ] verify: alarm fires with screen off, survives reboot, snooze works
+- [x] bundle Inter (variable font, `assets/fonts/Inter-Variable.ttf` + `OFL.txt`);
+      `ThemeData(fontFamily: 'Inter')` and the text theme both set it
+- [x] empty state, disabled-state dimming, delete with confirm
+- [x] `flutter build apk --release --split-per-abi` → arm64 18.4 MB
+- [ ] **verify the font weights on the device** — a variable font should map
+      `FontWeight.w600` onto the `wght` axis; if all text looks regular, fall
+      back to static Inter weights
+- [ ] release signing: still Flutter's default **debug keystore**. Fine for
+      sideloading, not for Play. A real keystore is permanent and cannot be
+      recreated — generate it only when publishing
+- [ ] verify on the Redmi: first-launch dialog, reboot reschedule, hours in Doze
 
 ## Known traps
 

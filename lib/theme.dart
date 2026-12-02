@@ -132,6 +132,7 @@ ThemeData buildTheme(Brightness brightness) {
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
+    fontFamily: 'Inter',
     colorScheme: scheme,
     scaffoldBackgroundColor: c.bg,
     extensions: [c],
@@ -149,6 +150,6 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     textTheme: Typography.material2021(colorScheme: scheme)
         .black
-        .apply(bodyColor: c.ink, displayColor: c.ink),
+        .apply(fontFamily: 'Inter', bodyColor: c.ink, displayColor: c.ink),
   );
 }
