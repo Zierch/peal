@@ -32,6 +32,7 @@ class _HomePageState extends State<HomePage> {
   List<Reminder> _reminders = const [];
   _Filter _filter = _Filter.all;
   bool _loading = true;
+  bool _exact = true;
 
   @override
   void initState() {
@@ -56,10 +57,14 @@ class _HomePageState extends State<HomePage> {
     // Every load is also a reschedule: alarms follow the table, so a toggle, an
     // edit or a delete never leaves a stale alarm behind.
     await widget.notifier.sync(rows);
+    // Without this grant Android accepts the alarm but fires it in a window up
+    // to an hour late. Worth a banner, not a silent downgrade.
+    final exact = await widget.notifier.canScheduleExact();
     if (!mounted) return;
     setState(() {
       _reminders = rows;
       _loading = false;
+      _exact = exact;
     });
   }
 
@@ -102,6 +107,15 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _toggle(Reminder reminder) async {
     await widget.db.setEnabled(reminder.id!, !reminder.enabled);
+    await _reload();
+  }
+
+  Future<void> _openGuide() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BatteryGuidePage(notifier: widget.notifier),
+      ),
+    );
     await _reload();
   }
 
@@ -176,6 +190,10 @@ class _HomePageState extends State<HomePage> {
                         ],
                       ),
                       const SizedBox(height: 20),
+                      if (!_exact) ...[
+                        _ExactBanner(onTap: _openGuide),
+                        const SizedBox(height: 12),
+                      ],
                       _SearchField(onTap: () {}),
                       const SizedBox(height: 16),
                       SingleChildScrollView(
@@ -249,6 +267,58 @@ class _HomePageState extends State<HomePage> {
         foregroundColor: c.onAccent,
         tooltip: 'New reminder',
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+/// Shown only while exact alarms are not allowed. Tapping it opens the guide,
+/// which holds the request button.
+class _ExactBanner extends StatelessWidget {
+  const _ExactBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: c.accentSoft,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: c.accent.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.alarm_off, size: 18, color: c.accent),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Alarms may be late',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Allow alarms & reminders to fire on time.',
+                    style: TextStyle(fontSize: 11.5, color: c.sec),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: c.accent),
+          ],
+        ),
       ),
     );
   }

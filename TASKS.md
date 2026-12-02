@@ -94,13 +94,24 @@ cd ~/projects/peal
       `ThemeData(fontFamily: 'Inter')` and the text theme both set it
 - [x] empty state, disabled-state dimming, delete with confirm
 - [x] `flutter build apk --release --split-per-abi` → arm64 18.4 MB
-- [ ] **verify the font weights on the device** — a variable font should map
-      `FontWeight.w600` onto the `wght` axis; if all text looks regular, fall
-      back to static Inter weights
+- [x] **font verified on the device** — heading/body/caption weights are visibly
+      distinct, so the variable font maps `FontWeight` onto the `wght` axis
+- [x] first-launch guide dialog verified: appears once, cannot be dismissed by
+      tapping outside, does not return after `force-stop` + relaunch
+- [x] **exact-alarm banner** — Android accepts an inexact alarm silently and may
+      fire it up to an hour late. `HomePage` checks `canScheduleExact()` on every
+      load and shows "Alarms may be late" when the grant is missing, linking to
+      the guide page that holds the request button. Verified the full loop:
+      banner shown (window=+1h0m0s0ms) → grant → banner gone, alarm back to
+      `window=0 exactAllowReason=permission`
 - [ ] release signing: still Flutter's default **debug keystore**. Fine for
       sideloading, not for Play. A real keystore is permanent and cannot be
       recreated — generate it only when publishing
-- [ ] verify on the Redmi: first-launch dialog, reboot reschedule, hours in Doze
+- [ ] verify on the Redmi: reboot reschedule, hours in Doze
+
+Note: uninstalling the app clears the `SCHEDULE_EXACT_ALARM` grant on Android 14
+(the appop is package-level, not data-level — `pm clear` keeps it, `uninstall`
+does not). That is exactly the case the banner exists for.
 
 ## Known traps
 
