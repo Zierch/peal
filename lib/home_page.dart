@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'battery_guide.dart';
 import 'db.dart';
 import 'edit_page.dart';
 import 'model.dart';
 import 'notifications.dart';
+import 'prefs.dart';
 import 'settings_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -11,10 +13,16 @@ import 'widgets.dart';
 enum _Filter { all, today, weekly, off }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.db, required this.notifier});
+  const HomePage({
+    super.key,
+    required this.db,
+    required this.notifier,
+    required this.prefs,
+  });
 
   final ReminderDb db;
   final Notifier notifier;
+  final Prefs prefs;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -29,6 +37,18 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _reload();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _firstRunGuide());
+  }
+
+  /// The battery guide is shown once, as a dialog, before anyone trusts the app
+  /// with a reminder they cannot afford to miss.
+  Future<void> _firstRunGuide() async {
+    if (widget.prefs.guideSeen || !mounted) return;
+    await showBatteryGuideDialog(
+      context,
+      notifier: widget.notifier,
+      onDone: () => widget.prefs.setGuideSeen(),
+    );
   }
 
   Future<void> _reload() async {
@@ -72,6 +92,7 @@ class _HomePageState extends State<HomePage> {
         builder: (_) => EditPage(
           db: widget.db,
           notifier: widget.notifier,
+          prefs: widget.prefs,
           reminder: reminder,
         ),
       ),
@@ -87,7 +108,11 @@ class _HomePageState extends State<HomePage> {
   Future<void> _openSettings() async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-          builder: (_) => SettingsPage(notifier: widget.notifier)),
+        builder: (_) => SettingsPage(
+          notifier: widget.notifier,
+          prefs: widget.prefs,
+        ),
+      ),
     );
     await _reload();
   }

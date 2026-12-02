@@ -1,137 +1,40 @@
 import 'package:flutter/material.dart';
 
+import 'battery_guide.dart';
 import 'notifications.dart';
+import 'prefs.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// The five HyperOS steps that decide whether an alarm actually fires while the
-/// screen is off. Shown once on first launch and from Settings.
-class BatteryGuidePage extends StatelessWidget {
-  const BatteryGuidePage({super.key});
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({
+    super.key,
+    required this.notifier,
+    required this.prefs,
+  });
 
-  static const steps = <(String, String)>[
-    ('Open Settings › Apps › Peal', 'Find Peal in the app list'),
-    ('Turn on Autostart', 'Restores alarms after a reboot'),
-    ('Battery saver: No restrictions',
-        'HyperOS kills alarms when the screen is off'),
-    ('Lock Peal in recents', 'Pull the card down, tap the lock icon'),
-    ('Allow Alarms & reminders', 'Settings › Apps › Special access'),
-  ];
+  final Notifier notifier;
+  final Prefs prefs;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text('Back', style: TextStyle(color: c.sec)),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Battery guide',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                color: c.ink,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'HyperOS stops apps in the background. These five steps keep '
-              'alarms firing while the screen is off.',
-              style: TextStyle(fontSize: 12.5, height: 1.45, color: c.sec),
-            ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: c.card,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: c.border),
-              ),
-              child: Column(
-                children: [
-                  for (var i = 0; i < steps.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 16,
-                        thickness: 1,
-                        indent: 54,
-                        endIndent: 18,
-                        color: c.border,
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 18, vertical: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: c.accentSoft,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Text(
-                              '${i + 1}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: c.accent,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  steps[i].$1,
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: c.ink,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  steps[i].$2,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: c.sec,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  late bool _vibrate = widget.prefs.defaultVibrate;
+  late int _snooze = widget.prefs.defaultSnooze;
+
+  Future<void> _test() async {
+    final scheduled = await widget.notifier.test();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(scheduled
+            ? 'Notification scheduled. Lock the screen and wait.'
+            : 'Could not schedule — allow alarms & reminders.'),
       ),
     );
   }
-}
-
-class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.notifier});
-
-  final Notifier notifier;
 
   @override
   Widget build(BuildContext context) {
@@ -164,23 +67,67 @@ class SettingsPage extends StatelessWidget {
                   label: 'Battery & notification guide',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                        builder: (_) => const BatteryGuidePage()),
+                      builder: (_) =>
+                          BatteryGuidePage(notifier: widget.notifier),
+                    ),
                   ),
                 ),
                 SettingRow(
                   label: 'Test notification',
                   value: 'Fires in 5 seconds',
+                  onTap: _test,
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            const SectionLabel('New reminders start with'),
+            GroupCard(
+              children: [
+                const SettingRow(
+                  label: 'Sound',
+                  value: 'System default',
+                  trailing: SizedBox.shrink(),
+                ),
+                SettingRow(
+                  label: 'Vibration',
                   onTap: () async {
-                    final scheduled = await notifier.test();
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(scheduled
-                            ? 'Notification scheduled. Lock the screen and wait.'
-                            : 'Could not schedule — allow alarms & reminders.'),
-                      ),
-                    );
+                    setState(() => _vibrate = !_vibrate);
+                    await widget.prefs.setDefaultVibrate(_vibrate);
                   },
+                  trailing: PealToggle(
+                    value: _vibrate,
+                    onChanged: (value) async {
+                      setState(() => _vibrate = value);
+                      await widget.prefs.setDefaultVibrate(value);
+                    },
+                  ),
+                ),
+                SettingRow(
+                  label: 'Snooze',
+                  value: '$_snooze minutes',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _StepButton(
+                        icon: Icons.remove,
+                        onTap: () async {
+                          final next = (_snooze - 1).clamp(1, 60);
+                          setState(() => _snooze = next);
+                          await widget.prefs.setDefaultSnooze(next);
+                        },
+                      ),
+                      const SizedBox(width: 8),
+                      _StepButton(
+                        icon: Icons.add,
+                        accent: true,
+                        onTap: () async {
+                          final next = (_snooze + 1).clamp(1, 60);
+                          setState(() => _snooze = next);
+                          await widget.prefs.setDefaultSnooze(next);
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -193,6 +140,36 @@ class SettingsPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _StepButton extends StatelessWidget {
+  const _StepButton({
+    required this.icon,
+    required this.onTap,
+    this.accent = false,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: accent ? c.accentSoft : c.muted,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: 18, color: accent ? c.accent : c.sec),
       ),
     );
   }

@@ -75,12 +75,18 @@ cd ~/projects/peal
 - [x] `flutter build apk --debug` succeeds
 - [x] commit `feat: notification channel and exact scheduling`
 
-### 5. Settings + guide
+### 5. Settings + guide — done
 
-- [ ] `lib/settings_page.dart` — defaults group, test notification, guide row
-- [ ] `lib/battery_guide.dart` — 5 steps, shown once on first launch
-      (`shared_preferences` flag `battery_guide_seen`) and from Settings
-- [ ] commit `feat: battery guide and settings page`
+- [x] `lib/prefs.dart` — `shared_preferences`: default vibration, default snooze,
+      `battery_guide_seen`
+- [x] `lib/battery_guide.dart` — one `GuideSteps` widget behind three doors:
+      the first-launch dialog, the guide page, and the settings row
+- [x] first launch shows the dialog once (`addPostFrameCallback`, non-dismissible)
+- [x] settings page: guide, test notification, defaults for new reminders
+- [x] exact-alarm permission is no longer requested on launch (it threw the user
+      into system Settings and Back landed on the launcher); the guide asks for it
+- [x] copy fix: "once" no longer claims it turns itself off
+- [x] commit `feat: battery guide and settings defaults`
 
 ### 6. Polish
 
@@ -119,6 +125,19 @@ cd ~/projects/peal
   use their own id range and are only cancelled when their reminder is deleted.
 - `_` prefix a `State` field only when it is reassigned; the analyzer in this
   project treats unused private members as errors.
+
+## Verified on the device (Redmi Note 14 Pro+, 2026-12-02)
+
+- installs and runs; dark theme follows the system
+- reminder saved, card renders, `dumpsys alarm` shows `RTC_WAKEUP` with
+  `window=0 exactAllowReason=permission`
+- test notification fired **while the screen was off** and showed on the lock
+  screen with Snooze and Done
+- Snooze scheduled a one-shot 10 minutes out and left the original 07:00 alarm
+  untouched; channel `peal_reminders`, `importance=5`, `category=reminder`
+
+Still unverified: rescheduling after a reboot (needs a reboot), and behaviour
+after hours in Doze.
 
 ## Not doing (deliberately)
 

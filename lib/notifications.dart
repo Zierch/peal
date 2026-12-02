@@ -51,14 +51,28 @@ class Notifier {
     return Notifier._(plugin);
   }
 
-  /// Android 13 asks for notifications, Android 12 for exact alarms. Both are
-  /// requested once at startup; the battery guide explains what to do when the
-  /// exact-alarm dialog never appears on HyperOS.
-  Future<void> requestPermissions() async {
+  /// Android 13 asks for notifications at startup. Exact alarms are a separate
+  /// grant that throws the user into system Settings, so it is only asked for
+  /// from the battery guide, never on launch.
+  Future<void> requestNotificationsPermission() async {
     final android = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     await android?.requestNotificationsPermission();
+  }
+
+  /// Opens the system "Alarms & reminders" screen. Returns whether the grant is
+  /// there afterwards.
+  Future<bool> requestExactAlarms() async {
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
     await android?.requestExactAlarmsPermission();
+    return await canScheduleExact();
+  }
+
+  Future<bool> canScheduleExact() async {
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.canScheduleExactNotifications() ?? true;
   }
 
   /// Cancels everything a reminder owns and reschedules it. Called with the

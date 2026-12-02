@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'db.dart';
 import 'model.dart';
 import 'notifications.dart';
+import 'prefs.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -11,11 +12,13 @@ class EditPage extends StatefulWidget {
     super.key,
     required this.db,
     required this.notifier,
+    required this.prefs,
     this.reminder,
   });
 
   final ReminderDb db;
   final Notifier notifier;
+  final Prefs prefs;
   final Reminder? reminder;
 
   @override
@@ -47,8 +50,8 @@ class _EditPageState extends State<EditPage> {
     _rule = r?.repeatRule ?? RepeatRule.once;
     _days = r?.weekdays.isNotEmpty == true ? {...r!.weekdays} : {1};
     _interval = r?.intervalMinutes ?? 30;
-    _vibrate = r?.vibrate ?? true;
-    _snooze = r?.snoozeMinutes ?? 10;
+    _vibrate = r?.vibrate ?? widget.prefs.defaultVibrate;
+    _snooze = r?.snoozeMinutes ?? widget.prefs.defaultSnooze;
     _sound = r?.sound;
   }
 
@@ -141,7 +144,7 @@ class _EditPageState extends State<EditPage> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final hint = switch (_rule) {
-      RepeatRule.once => 'Fires once, then turns itself off',
+      RepeatRule.once => 'Fires once, then stays in the list',
       RepeatRule.daily => 'Every day, weekends included',
       RepeatRule.weekly => 'On the days above',
       RepeatRule.interval => 'Repeats every $_interval minutes from $_timeLabel',
